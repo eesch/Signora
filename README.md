@@ -48,7 +48,7 @@ Signora-ai/
 Trình duyệt chỉ cho dùng camera và tải model khi trang chạy qua `https` hoặc `localhost`:
 
 ```bash
-cd asl-ai
+cd Signora-ai
 python3 -m http.server 8000
 # mở http://localhost:8000
 ```
