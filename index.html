@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASL AI – Nhận diện chữ cái ngôn ngữ ký hiệu bằng camera</title>
+  <meta name="description" content="ASL AI nhận diện bảng chữ cái ngôn ngữ ký hiệu Mỹ (ASL) trực tiếp trên trình duyệt bằng MediaPipe Hands và TensorFlow.js.">
+
+  <!-- Thư viện bên ngoài -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js"></script>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Climate+Crisis:YEAR@1979..2050&family=DM+Sans:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- CSS (thứ tự quan trọng: responsive.css phải nằm cuối) -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/buttons.css">
+  <link rel="stylesheet" href="css/camera.css">
+  <link rel="stylesheet" href="css/prediction.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <link rel="stylesheet" href="css/team.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <div class="cursor-glow" id="cursorGlow"></div>
+
+  <div class="navbar-wrapper">
+    <nav class="navbar">
+      <div class="brand">
+        <span class="brand-title">ASL AI</span>
+      </div>
+      <div class="nav-links">
+        <a href="#gioi-thieu">Giới thiệu</a>
+        <a href="#dung-thu">Dùng thử</a>
+        <a href="#huong-dan">Hướng dẫn</a>
+        <a href="#ai-sai">AI sai khi nào?</a>
+        <a href="#thanh-vien">Thành viên</a>
+      </div>
+      <div class="status-pill">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">Sẵn sàng khởi động</span>
+      </div>
+    </nav>
+  </div>
+
+  <main>
+    <!-- ============ 1. GIỚI THIỆU ============ -->
+    <section id="gioi-thieu">
+      <div class="section-head">
+        <div>
+          <div class="section-label"><span>01</span> — Giới thiệu</div>
+          <h1>ASL AI</h1>
+        </div>
+        <p>Trợ lý AI đọc bảng chữ cái ngôn ngữ ký hiệu Mỹ (ASL) qua camera, ngay trên trình duyệt.</p>
+      </div>
+      <div class="hero-grid">
+        <div class="card info-card">
+          <h3>Tên AI</h3>
+          <p><strong>ASL AI</strong> — mô hình nhận diện chữ cái ngôn ngữ ký hiệu ASL từ hình dạng bàn tay.</p>
+        </div>
+        <div class="card info-card">
+          <h3>Làm được việc gì?</h3>
+          <ul>
+            <li>Nhận ra 26 chữ cái A–Z cùng 2 ký hiệu <b>space</b> (dấu cách) và <b>del</b> (xóa).</li>
+            <li>Hiện chữ AI đoán cùng tỉ lệ % tự tin theo thời gian thực.</li>
+            <li>Tự ghép các chữ thành văn bản, có nút đọc to và sao chép.</li>
+          </ul>
+        </div>
+        <div class="card info-card">
+          <h3>Dành cho ai?</h3>
+          <ul>
+            <li>Người mới học ASL muốn tự luyện và kiểm tra tay mình làm đúng chưa.</li>
+            <li>Giáo viên, bạn bè, người thân muốn làm quen với ngôn ngữ ký hiệu.</li>
+            <li>Bất kỳ ai tò mò về cách AI nhìn bàn tay.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tech-row">
+        <span class="tag">MediaPipe Hands</span>
+        <span class="tag">TensorFlow.js</span>
+        <span class="tag">MLP 63 → 128 → 64 → 28</span>
+        <span class="tag">Chạy 100% trên máy bạn</span>
+      </div>
+      <p class="hint-line">Cách hoạt động: MediaPipe tìm 21 điểm mốc trên bàn tay, rồi mạng MLP nhỏ dùng 63 số (x, y, z của 21 điểm) để đoán chữ cái. Hình ảnh từ camera không được gửi đi đâu cả.</p>
+    </section>
+
+    <!-- ============ 2. KHUNG DÙNG THỬ ============ -->
+    <section id="dung-thu" class="block">
+    <div class="section-head">
+      <div>
+        <div class="section-label"><span>02</span> — Dùng thử</div>
+        <h2>Khung dùng thử</h2>
+      </div>
+      <p>Bật camera, đưa tay vào khung hình và xem AI đoán chữ nào, tỉ lệ bao nhiêu %.</p>
+    </div>
+
+    <div class="workspace">
+      <!-- Cột trái: Webcam -->
+      <section class="card">
+        <div class="video-wrapper">
+          <div id="placeholder" class="placeholder">
+            <div class="placeholder-title">Webcam chưa bật</div>
+            <div class="placeholder-sub">Bấm nút bên dưới để bắt đầu nhận diện</div>
+          </div>
+          <video id="webcam" style="display:none;" playsinline></video>
+          <canvas id="output" width="640" height="480"></canvas>
+          <div id="warningBanner" class="warning-banner">Chỉ sử dụng 1 bàn tay!</div>
+          <div id="camStatus" class="cam-status" role="status" aria-live="polite"><span class="ico" id="camIco"></span><div id="camMsg"></div></div>
+        </div>
+
+        <div class="cam-controls">
+          <button id="startBtn" class="btn btn-primary" onclick="toggleCamera()">Bật Webcam &amp; Bắt đầu</button>
+          <label class="toggle-label">
+            <input type="checkbox" id="autoTypeToggle" checked>
+            Tự động ghép chữ (giữ yên tay)
+          </label>
+        </div>
+      </section>
+
+      <!-- Cột phải: Kết quả & Ghép câu -->
+      <aside class="right-col">
+        <div class="card">
+          <div class="card-label">Ký hiệu hiện tại</div>
+          <div class="prediction-display">
+            <div id="result">--</div>
+          </div>
+          <div class="conf-row">
+            <span>Độ tự tin</span>
+            <span id="confValue">0.0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="confBar" class="progress-fill"></div>
+          </div>
+          <div class="top3" id="top3"></div>
+          <div class="hold-label">Giữ yên ký hiệu để ghép chữ</div>
+          <div class="hold-track"><div id="holdFill" class="hold-fill"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Văn bản đã nhận diện</div>
+          <div id="sentenceBox" class="sentence-box empty">
+            Các chữ cái sẽ xuất hiện ở đây khi bạn giữ ký hiệu...
+          </div>
+          <div class="sentence-actions">
+            <button class="btn btn-outline" onclick="speakSentence()">Đọc</button>
+            <button class="btn btn-outline" onclick="copySentence()">Sao chép</button>
+            <button class="btn btn-heat" onclick="clearSentence()">Xóa hết</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    </section>
+
+    <!-- ============ 3. HƯỚNG DẪN DÙNG ============ -->
+    <section id="huong-dan" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-label"><span>03</span> — Hướng dẫn</div>
+          <h2>Hướng dẫn dùng</h2>
+        </div>
+        <p>Làm đúng 4 bước này để AI đoán chính xác nhất.</p>
+      </div>
+      <div class="guide-grid">
+        <div class="card guide-item"><div class="guide-num">1</div><div>
+          <h3>Cho phép camera</h3>
+          <p>Bấm “Bật Webcam &amp; Bắt đầu” rồi chọn Cho phép. Trang cần mở bằng https (hoặc localhost) thì trình duyệt mới cho dùng camera.</p></div></div>
+        <div class="card guide-item"><div class="guide-num">2</div><div>
+          <h3>Đưa một bàn tay vào khung</h3>
+          <p>Chỉ dùng <b>1 bàn tay</b>. Giữ cả bàn tay (kể cả cổ tay) nằm trọn trong khung, lòng bàn tay hoặc mặt ngoài quay về phía camera như hình ASL chuẩn.</p></div></div>
+        <div class="card guide-item"><div class="guide-num">3</div><div>
+          <h3>Đứng đúng khoảng cách</h3>
+          <p>Cách camera khoảng <b>40–60 cm</b> (một sải tay). Bàn tay nên chiếm khoảng 1/3 chiều cao khung hình.</p></div></div>
+        <div class="card guide-item"><div class="guide-num">4</div><div>
+          <h3>Giữ yên để ghép chữ</h3>
+          <p>Giữ yên ký hiệu cho đến khi thanh “Giữ yên ký hiệu” đầy, chữ sẽ được thêm vào văn bản. Làm ký hiệu <b>space</b> để cách chữ, <b>del</b> để xóa.</p></div></div>
+      </div>
+      <div class="distance-bar">
+        <div class="d-bad">Quá gần: tay bị cắt khỏi khung</div>
+        <div class="d-ok">Vừa đủ: 40–60 cm</div>
+        <div class="d-bad">Quá xa: tay nhỏ, AI khó thấy</div>
+      </div>
+      <div class="tip-box">
+        <h3>Mẹo để AI đoán đúng</h3>
+        <ul>
+          <li>Bật đủ sáng, ánh sáng đến từ phía trước; tránh ngược sáng (đứng trước cửa sổ).</li>
+          <li>Dùng nền đơn giản, ít màu lẫn với màu da.</li>
+          <li>Tay giữ chậm và rõ từng ngón; không vẫy tay khi đang làm ký hiệu.</li>
+          <li>Nếu hiện dấu “?”, nghĩa là AI chưa chắc (dưới 70%): thử chỉnh lại ngón tay hoặc nhích tay ra giữa khung.</li>
+          <li>Xem trên điện thoại: xoay ngang màn hình sẽ thấy khung hình rộng hơn.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ 4. AI SAI KHI NÀO? ============ -->
+    <section id="ai-sai" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-label"><span>04</span> — Giới hạn của AI</div>
+          <h2>AI sai khi nào?</h2>
+        </div>
+        <p>AI không hoàn hảo. Đây là các trường hợp dễ đoán sai và cách tránh.</p>
+      </div>
+      <!-- TODO (nhóm): thay/bổ sung bằng các trường hợp sai mà nhóm tự test được, kèm tỉ lệ % nếu có. -->
+      <div class="fail-grid">
+        <article class="card fail-card">
+          <h3><span class="pair">M · N · S · T · A · E</span> Các ký hiệu nắm tay</h3>
+          <p>Cả 6 chữ đều là bàn tay nắm lại, chỉ khác vị trí ngón cái và độ cuộn của ngón. Các điểm mốc gần như trùng nhau nên AI hay nhầm lẫn giữa chúng.</p>
+          <p class="fix"><span>Mẹo:</span> xoay tay nghiêng nhẹ để thấy rõ ngón cái nằm ở đâu.</p>
+        </article>
+        <article class="card fail-card">
+          <h3><span class="pair">U · V · R</span> Hai ngón giơ lên</h3>
+          <p>U khép hai ngón, V tách ra, R bắt chéo. Nếu khoảng cách hai ngón nhỏ hoặc tay hơi nghiêng, AI dễ đoán sang chữ bên cạnh.</p>
+          <p class="fix"><span>Mẹo:</span> tách hoặc khép hai ngón thật rõ ràng.</p>
+        </article>
+        <article class="card fail-card">
+          <h3><span class="pair">K · P · H · G</span> Ký hiệu hướng ngang</h3>
+          <p>Các chữ này giống nhau về hình ngón nhưng khác hướng bàn tay; khi quay ngang hoặc úp xuống, tọa độ z của MediaPipe kém ổn định hơn.</p>
+          <p class="fix"><span>Mẹo:</span> giữ tay đúng hướng như hình ASL chuẩn và đừng che ngón bằng cổ tay.</p>
+        </article>
+        <article class="card fail-card">
+          <h3><span class="pair">J · Z</span> Ký hiệu có chuyển động</h3>
+          <p>Trong ASL thật, J và Z được tạo ra bằng cách vẽ đường cong trong không khí. AI này chỉ nhìn từng khung hình tĩnh nên không thấy được chuyển động, chỉ đoán theo hình dạng bàn tay.</p>
+          <p class="fix"><span>Mẹo:</span> giữ yên hình dạng ban đầu của chữ để AI nhận.</p>
+        </article>
+        <article class="card fail-card">
+          <h3><span class="pair">Môi trường</span> Ánh sáng &amp; nền</h3>
+          <p>Thiếu sáng, ngược sáng, nền có màu giống màu da hoặc có người khác chen vào khung có thể khiến MediaPipe không bắt được tay, hoặc bắt sai.</p>
+          <p class="fix"><span>Mẹo:</span> đủ sáng, nền đơn giản, chỉ một người trong khung.</p>
+        </article>
+        <article class="card fail-card">
+          <h3><span class="pair">2 tay</span> Hai bàn tay cùng lúc</h3>
+          <p>Mô hình chỉ học ký hiệu một tay. Khi có hai bàn tay, web hiện cảnh báo và tạm dừng dự đoán thay vì đoán bừa.</p>
+          <p class="fix"><span>Mẹo:</span> hạ tay còn lại xuống khỏi khung hình.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ 5. THÀNH VIÊN NHÓM ============ -->
+    <section id="thanh-vien" class="block">
+      <div class="section-head">
+        <div>
+          <div class="section-label"><span>05</span> — Nhóm thực hiện</div>
+          <h2>Thành viên nhóm</h2>
+        </div>
+        <p>CSC00004 – Nhập môn Công nghệ Thông tin · Đồ án 2</p>
+      </div>
+      <!-- TODO (nhóm): sửa tên, MSSV, vai trò của từng thành viên; thêm/bớt thẻ .member cho đủ số người. -->
+      <div class="team-grid">
+        <div class="card member"><div class="avatar" data-initial="A"><img src="https://scontent-sin2-2.xx.fbcdn.net/v/t1.15752-9/912322562_1838366540816166_632264797825753591_n.jpg?stp=dst-jpg_tt6&cstp=mx4096x2730&ctp=s2048x2048&_nc_cat=109&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_eui2=AeGgUCzgY6NnwaHTVBJXV0RZ-nbQocHsFy_6dtChwewXLw73Ev32uVHqCHVjIiP3_QoTMvP0kJwZ1FWyxOysldrA&_nc_ohc=4p9cEQC1iT8Q7kNvwGXhiIG&_nc_oc=AdpkBMqaU4WqrHzuTSCjQivk6edAtTPaROPwSDXfuBWORCP8_CU2iJVCEuhOhYcBtfqoC2buVxhnAz-P25ydqOJe&_nc_zt=23&_nc_ht=scontent-sin2-2.xx&_nc_ss=7a2a8&oh=03_Q7cD6wHbhf2LJIHwtGxtqK1In6h9gzEprpbX9_Ctt9MkvB9YEQ&oe=6B25ED4D" alt="Ảnh đại diện thành viên A" width="1024" height="1024" loading="lazy" onerror="this.remove()"></div><h3>Huỳnh Thị Thanh Vân</h3><div class="role">Trưởng nhóm &amp; kiểm thử dữ liệu</div><div class="mssv">MSSV: 26127498</div></div>
+        <div class="card member"><div class="avatar" data-initial="B"><img src="https://scontent-sin11-1.xx.fbcdn.net/v/t1.15752-9/912264966_1857860578881295_2581936059088561418_n.jpg?stp=dst-jpg_tt6&cstp=mx459x380&ctp=s459x380&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_eui2=AeFCnNq3ILOZUU0YQS5qg6fc9LRjys7KlgP0tGPKzsqWA2mADZHvOwyiZVuokURjCA1RX4eiknWXKXZyNMpplLPW&_nc_ohc=EzEyXFnBv1oQ7kNvwG9yohw&_nc_oc=AdqYS8kX88rbKac8yvF6Fe_4CKXbT-T5fy_2biHVQtZ9dYYf6LzLEzBnT_qgDVbD_akvdUrj4ZEmZIlclRHv79I_&_nc_zt=23&_nc_ht=scontent-sin11-1.xx&_nc_ss=7a2a8&oh=03_Q7cD6wGfRfoN3KjqVr7bfpKZqEPFZjjYmE1SHogiL3hKEgpwCw&oe=6B25EA1D" alt="Ảnh đại diện thành viên B" width="512" height="512" loading="lazy" onerror="this.remove()"></div><h3>Đào Ngọc Quỳnh Anh</h3><div class="role">Huấn luyện mô hình AI</div><div class="mssv">MSSV: 26127014</div></div>
+        <div class="card member"><div class="avatar" data-initial="C"><img src="https://scontent.fsgn8-4.fna.fbcdn.net/v/t39.30808-6/861163357_1143198368530780_7551376958213768000_n.jpg?stp=dst-jpg_tt6&cstp=mx1920x1933&ctp=s1920x1933&_nc_cat=110&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeFyOS0yxaDr1ojASSfJ0Z9uhHVViRjHNFGEdVWJGMc0Ub6pCWiiq9v86HhWX2Qf-2Sak4KOKctJyCtaC_bIF-ha&_nc_ohc=E8UZboqkNxcQ7kNvwFsd5TG&_nc_oc=AdqzBoFh8OgOdSV-HTagyyePqZ7r5w8JwS9K1hvyuDsADVXoNlgLcurK1aTv8DgWs6c&_nc_zt=23&_nc_ht=scontent.fsgn8-4.fna&_nc_gid=rg-ysV0M15MG0fd-JJlEfQ&_nc_ss=7b3a8&oh=00_AQVeDPy_JRBswLGLaSmjx0Re32xfs18UyVfnD_33zIF3kQ&oe=6B1636A0" alt="Ảnh đại diện thành viên C" width="512" height="512" loading="lazy" onerror="this.remove()"></div><h3>Liêu Minh Thy</h3><div class="role">kiểm thử dữ liệu &amp; báo cáo</div><div class="mssv">MSSV: 26127449</div></div>
+        <div class="card member"><div class="avatar" data-initial="D"><img src="avatars/nhan.jpg" alt="Ảnh đại diện thành viên D" width="512" height="512" loading="lazy" onerror="this.remove()"></div><h3>Hà Thiện Nhân</h3><div class="role">Giao diện website</div><div class="mssv">MSSV: 26127329</div></div>
+        <div class="card member"><div class="avatar" data-initial="E"><img src="https://scontent-sin11-2.xx.fbcdn.net/v/t1.15752-9/913886432_1732213835290938_3819832643534450005_n.jpg?stp=dst-jpg_tt6&cstp=mx960x960&ctp=s960x960&_nc_cat=110&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=9f807c&_nc_eui2=AeHhIwqcNupfjq50fQvXDLMSBu2S6p9kUDcG7ZLqn2RQN-jcXFr3LfGL9Z9xH8lZeMhmav3N0m-tHYeo5s7xOKpD&_nc_ohc=8aaaBpVehj4Q7kNvwH868nt&_nc_oc=AdqxjmdExgpU6vjhrE0R6vcTo6_fnj3E-zZRnXuWfzUpczBeESpEJMvdndC7Q2g0Zh402jgXfGerOkKbqT43SzxF&_nc_zt=23&_nc_ht=scontent-sin11-2.xx&_nc_ss=7a2a8&oh=03_Q7cD6wGWmzWZ7Jj-LGXEt7RP_YX_xOoRK43RNr6M-xPIQCI0IQ&oe=6B25EBAB" alt="Ảnh đại diện thành viên E" width="512" height="512" loading="lazy" onerror="this.remove()"></div><h3>Dương Trí Hưng</h3><div class="role">Kiểm thử &amp; GitHub</div><div class="mssv">MSSV: 26127146</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Khoa Công nghệ Thông tin, Trường ĐH Khoa học Tự nhiên, ĐHQG-HCM</span>
+    <span>Mã nguồn trên <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a> · Dùng ASL cho mục đích học tập</span>
+  </footer>
+
+  <!-- JavaScript (thứ tự quan trọng: các file sau dùng biến/hàm của file trước) -->
+  <script src="js/config.js"></script>
+  <script src="js/dom.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/sentence.js"></script>
+  <script src="js/hand-utils.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/recognizer.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
